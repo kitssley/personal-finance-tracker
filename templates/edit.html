@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{{ t['edit_transaction'] }} - FinTrack</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="{% if user_settings.theme == 'dark' %}dark-theme{% endif %}">
+
+    <div class="dashboard">
+
+        <aside class="sidebar">
+            <h2 class="logo">Finance Tracker</h2>
+
+            <nav>
+                <a href="{{ url_for('index') }}">{{ t['dashboard'] }}</a>
+                <a href="{{ url_for('transactions_page') }}">{{ t['transactions'] }}</a>
+                <a href="{{ url_for('statistics') }}">{{ t['statistics'] }}</a>
+                <a href="{{ url_for('settings') }}">{{ t['settings'] }}</a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+
+            <header>
+                <div>
+                    <h1>{{ t['edit_transaction'] }}</h1>
+                    <p>{{ t['update_details'] }}</p>
+                </div>
+            </header>
+
+            <section class="add-transaction">
+
+                <h2>{{ t['transaction_details'] }}</h2>
+
+                <form action="/edit/{{ transaction.id }}" method="POST">
+
+                    <input
+                        type="text"
+                        name="title"
+                        value="{{ transaction.title }}"
+                        placeholder="{{ t['transaction_title'] }}"
+                        required
+                    >
+
+                    <input
+                        type="number"
+                        name="amount"
+                        value="{{ transaction.amount }}"
+                        step="0.01"
+                        min="0.01"
+                        placeholder="{{ t['amount'] }}"
+                        required
+                    >
+
+                    <select name="category" required>
+                        <option value="Food" {% if transaction.category == "Food" %}selected{% endif %}>
+                            {{ t['food'] }}
+                        </option>
+
+                        <option value="Transport" {% if transaction.category == "Transport" %}selected{% endif %}>
+                            {{ t['transport'] }}
+                        </option>
+
+                        <option value="Shopping" {% if transaction.category == "Shopping" %}selected{% endif %}>
+                            {{ t['shopping'] }}
+                        </option>
+
+                        <option value="Salary" {% if transaction.category == "Salary" %}selected{% endif %}>
+                            {{ t['salary'] }}
+                        </option>
+
+                        <option value="Other" {% if transaction.category == "Other" %}selected{% endif %}>
+                            {{ t['other'] }}
+                        </option>
+                    </select>
+
+                    <select name="transaction_type" required>
+                        <option value="income" {% if transaction.transaction_type == "income" %}selected{% endif %}>
+                            {{ t['income'] }}
+                        </option>
+
+                        <option value="expense" {% if transaction.transaction_type == "expense" %}selected{% endif %}>
+                            {{ t['expense'] }}
+                        </option>
+                    </select>
+
+                    <input
+                        type="date"
+                        name="date"
+                        value="{{ transaction.display_date }}"
+                        required
+                    >
+
+                    <button type="submit">{{ t['save_changes'] }}</button>
+
+                </form>
+
+                <br>
+
+                <a href="{{ url_for('index') }}">{{ t['back_dashboard'] }}</a>
+
+            </section>
+
+        </main>
+
+    </div>
+
+</body>
+
+</html>

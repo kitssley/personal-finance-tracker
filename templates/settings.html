@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ t['settings'] }} | Finance Tracker</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="{% if user_settings.theme == 'dark' %}dark-theme{% endif %}">
+
+    <div class="container">
+
+        <aside class="sidebar">
+            <h2>Finance Tracker</h2>
+
+            <nav>
+                <a href="{{ url_for('index') }}">{{ t['dashboard'] }}</a>
+                <a href="{{ url_for('transactions_page') }}">{{ t['transactions'] }}</a>
+                <a href="{{ url_for('statistics') }}">{{ t['statistics'] }}</a>
+                <a href="{{ url_for('settings') }}" class="active">{{ t['settings'] }}</a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+
+            <header>
+                <h1>{{ t['settings'] }}</h1>
+                <p>{{ t['settings_description'] }}</p>
+            </header>
+
+            <section class="settings-card">
+
+                <h2>{{ t['preferences'] }}</h2>
+
+                <form method="POST" action="{{ url_for('settings') }}">
+
+                    <div class="setting-option">
+                        <label for="currency">{{ t['currency'] }}</label>
+                        <p>{{ t['choose_currency'] }}</p>
+
+                        <select name="currency" id="currency">
+                            <option value="EUR" {% if user_settings.currency == 'EUR' %}selected{% endif %}>Euro (€)</option>
+                            <option value="USD" {% if user_settings.currency == 'USD' %}selected{% endif %}>US Dollar ($)</option>
+                            <option value="UAH" {% if user_settings.currency == 'UAH' %}selected{% endif %}>Ukrainian Hryvnia (₴)</option>
+                        </select>
+                    </div>
+
+                    <div class="setting-option">
+                        <label for="theme">{{ t['theme'] }}</label>
+                        <p>{{ t['choose_theme'] }}</p>
+
+                        <select name="theme" id="theme">
+                            <option value="light" {% if user_settings.theme == 'light' %}selected{% endif %}>{{ t['light_mode'] }}</option>
+                            <option value="dark" {% if user_settings.theme == 'dark' %}selected{% endif %}>{{ t['dark_mode'] }}</option>
+                        </select>
+                    </div>
+
+                    <div class="setting-option">
+                        <label for="language">{{ t['language'] }}</label>
+                        <p>{{ t['choose_language'] }}</p>
+
+                        <select name="language" id="language">
+                            <option value="English" {% if user_settings.language == 'English' %}selected{% endif %}>English</option>
+                            <option value="Deutsch" {% if user_settings.language == 'Deutsch' %}selected{% endif %}>Deutsch</option>
+                            <option value="Українська" {% if user_settings.language == 'Українська' %}selected{% endif %}>Українська</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="save-settings">
+                        {{ t['save_settings'] }}
+                    </button>
+
+                </form>
+
+                <form method="POST" action="{{ url_for('reset_settings') }}">
+                    <button type="submit" class="reset-settings"
+                        data-confirm="{{ t['confirm_reset']|e }}"
+                        onclick="return confirm(this.dataset.confirm);">
+                        {{ t['reset_settings'] }}
+                    </button>
+                </form>
+
+            </section>
+
+        </main>
+
+    </div>
+
+</body>
+</html>

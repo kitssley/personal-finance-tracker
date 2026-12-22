@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ t['statistics'] }} | Finance Tracker</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body class="{% if user_settings.theme == 'dark' %}dark-theme{% endif %}">
+
+    <div class="container">
+
+        <aside class="sidebar">
+            <h2>Finance Tracker</h2>
+
+            <nav>
+                <a href="{{ url_for('index') }}">{{ t['dashboard'] }}</a>
+                <a href="{{ url_for('transactions_page') }}">{{ t['transactions'] }}</a>
+                <a href="{{ url_for('statistics') }}">{{ t['statistics'] }}</a>
+                <a href="{{ url_for('settings') }}">{{ t['settings'] }}</a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+
+            <h1>{{ t['statistics'] }}</h1>
+            <p>{{ t['stats_overview'] }}</p>
+
+            <div class="stats-container">
+
+                <div class="stat-card">
+                    <h3>{{ t['total_income'] }}</h3>
+                    <p class="income">
+                        {{ currency_symbol }}{{ "%.2f"|format(total_income) }}
+                    </p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>{{ t['total_expenses'] }}</h3>
+                    <p class="expense">
+                        {{ currency_symbol }}{{ "%.2f"|format(total_expenses) }}
+                    </p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>{{ t['net_savings'] }}</h3>
+                    <p>
+                        {{ currency_symbol }}{{ "%.2f"|format(total_income - total_expenses) }}
+                    </p>
+                </div>
+
+            </div>
+
+            <section class="statistics-section">
+
+                <h2>{{ t['expenses_by_category'] }}</h2>
+
+                <canvas id="categoryChart"></canvas>
+
+                {% if category_data %}
+                    {% for item in category_data %}
+                        <div class="category-row">
+                            <span>{{ t[item.category|lower] }}</span>
+                            <strong>
+                                {{ currency_symbol }}{{ "%.2f"|format(item.total) }}
+                            </strong>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p>{{ t['no_expense_data'] }}</p>
+                {% endif %}
+
+            </section>
+
+            <section class="statistics-section">
+
+                <h2>{{ t['monthly_overview'] }}</h2>
+
+                <canvas id="monthlyChart"></canvas>
+
+                {% if monthly_data %}
+                    {% for item in monthly_data %}
+                        <div class="category-row">
+                            <span>{{ item.month }}</span>
+                            <span>
+                                <span class="income">
+                                    +{{ currency_symbol }}{{ "%.2f"|format(item.income or 0) }}
+                                </span>
+                                /
+                                <span class="expense">
+                                    -{{ currency_symbol }}{{ "%.2f"|format(item.expenses or 0) }}
+                                </span>
+                            </span>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p>{{ t['no_monthly_data'] }}</p>
+                {% endif %}
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <script id="category-data" type="application/json">{{ category_data | default([]) | tojson }}</script>
+    <script id="monthly-data" type="application/json">{{ monthly_data | default([]) | tojson }}</script>
+    <script id="chart-labels" type="application/json">{{ {'income': t['income'], 'expense': t['expense']} | tojson }}</script>
+    <script id="category-labels" type="application/json">{{ {'Food': t['food'], 'Transport': t['transport'], 'Shopping': t['shopping'], 'Salary': t['salary'], 'Other': t['other']} | tojson }}</script>
+
+    <script>
+
+        // Expenses by Category
+        const categoryData = JSON.parse(
+            document.getElementById("category-data").textContent
+        );
+        const categoryTranslations = JSON.parse(
+            document.getElementById("category-labels").textContent
+        );
+
+        const categoryLabels = categoryData.map(item => {
+            return categoryTranslations[item.category] || item.category;
+        });
+
+        const categoryValues = categoryData.map(item => item.total);
+
+        new Chart(document.getElementById("categoryChart"), {
+            type: "doughnut",
+            data: {
+                labels: categoryLabels,
+                datasets: [{
+                    data: categoryValues,
+                    backgroundColor: [
+                        "#3B82F6",
+                        "#10B981",
+                        "#F59E0B",
+                        "#EF4444",
+                        "#8B5CF6"
+                    ],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: "bottom"
+                    }
+                }
+            }
+        });
+
+        // Monthly Income vs Expenses
+        const monthlyData = JSON.parse(
+            document.getElementById("monthly-data").textContent
+        );
+        const chartLabels = JSON.parse(
+            document.getElementById("chart-labels").textContent
+        );
+
+        const monthLabels = monthlyData.map(item => item.month);
+        const incomeValues = monthlyData.map(item => item.income || 0);
+        const expenseValues = monthlyData.map(item => item.expenses || 0);
+
+        new Chart(document.getElementById("monthlyChart"), {
+            type: "bar",
+            data: {
+                labels: monthLabels,
+                datasets: [
+                    {
+                        label: chartLabels.income,
+                        data: incomeValues,
+                        backgroundColor: "#10B981"
+                    },
+                    {
+                        label: chartLabels.expense,
+                        data: expenseValues,
+                        backgroundColor: "#EF4444"
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+
+    </script>
+
+</body>
+</html>

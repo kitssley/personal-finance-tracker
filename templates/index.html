@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Personal Finance Tracker</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="{% if user_settings.theme == 'dark' %}dark-theme{% endif %}">
+
+    <div class="dashboard">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+
+            <h2 class="logo">FinTrack.</h2>
+
+        <nav>
+    <a href="{{ url_for('index') }}">{{ t['dashboard'] }}</a>
+    <a href="{{ url_for('transactions_page') }}">{{ t['transactions'] }}</a>
+    <a href="{{ url_for('statistics') }}">{{ t['statistics'] }}</a>
+    <a href="{{ url_for('settings') }}">{{ t['settings'] }}</a>
+       </nav>
+
+        </aside>
+
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <header>
+                <div>
+                    <h1>{{ t['dashboard'] }}</h1>
+                    <p>{{ t['welcome'] }}</p>
+                </div>
+            </header>
+
+
+            <!-- Summary Cards -->
+            <section class="summary-cards">
+
+                <div class="card balance-card">
+                    <p>{{ t['total_balance'] }}</p>
+                    <h2>{{ currency_symbol}}{{ "%.2f"|format(total_balance) }}</h2>
+                    <span>+2.5% {{ t['this_month'] }}</span>
+                </div>
+
+                <div class="card income-card">
+                    <p>{{ t['total_income'] }}</p>
+                    <h2>{{ currency_symbol }}{{ "%.2f"|format(total_income) }}</h2>
+                    <span>{{ t['this_month'] }}</span>
+                </div>
+
+                <div class="card expense-card">
+                    <p>{{ t['total_expenses'] }}</p>
+                    <h2>{{ currency_symbol }}{{"%.2f"|format(total_expenses) }}</h2>
+                    <span>{{ t['this_month'] }}</span>
+                </div>
+
+            </section>
+
+            <!-- Add Transaction Form -->
+
+<section class="add-transaction">
+
+    <h2>{{ t['add_new_transaction'] }}</h2>
+
+    <form action="/add" method="POST">
+
+        <input
+            type="text"
+            name="title"
+            placeholder="{{ t['transaction_title'] }}"
+            required
+        >
+
+        <input
+            type="number"
+            name="amount"
+            placeholder="{{ t['amount'] }} ({{ currency_symbol }})"
+            step="0.01"
+            min="0.01"
+            required
+        >
+
+<select name="category">
+    <option value="">{{ t['all_categories'] }}</option>
+
+    <option value="Food" {% if selected_category == "Food" %}selected{% endif %}>
+        {{ t['food'] }}
+    </option>
+
+    <option value="Transport" {% if selected_category == "Transport" %}selected{% endif %}>
+        {{ t['transport'] }}
+    </option>
+
+    <option value="Shopping" {% if selected_category == "Shopping" %}selected{% endif %}>
+        {{ t['shopping'] }}
+    </option>
+
+    <option value="Salary" {% if selected_category == "Salary" %}selected{% endif %}>
+        {{ t['salary'] }}
+    </option>
+
+    <option value="Other" {% if selected_category == "Other" %}selected{% endif %}>
+        {{ t['other'] }}
+    </option>
+</select>
+
+        </select>
+
+        <select name="transaction_type" required>
+            <option value="income">{{ t['income'] }}</option>
+            <option value="expense">{{ t['expense'] }}</option>
+        </select>
+
+        <input
+            type="date"
+            name="date"
+            required
+        >
+
+        <button type="submit">{{ t['add_transaction'] }}</button>
+    </form>
+
+</section> 
+
+            <!-- Transactions -->
+
+            
+<!-- Transactions -->
+
+<section class="transactions">
+
+    <h2>{{ t['recent_transactions'] }}</h2>
+
+    <form action ="/" method="GET" class="search-form">
+        <input
+            type="text"
+            name="search"
+            placeholder="{{ t['search_transactions'] }}"
+            value="{{ search_term }}"
+        >
+        <button type="submit">{{ t['search'] }}</button>
+    </form>
+
+    <form action="/" method="GET" class="filter-form">
+
+    <input
+        type="hidden"
+        name="search"
+        value="{{ search_term }}"
+    >
+
+    <select name="type">
+        <option value="">{{ t['all_types'] }}</option>
+        <option value="income">{{ t['income'] }}</option>
+        <option value="expense">{{ t['expense'] }}</option>
+    </select>
+
+    
+<select name="category">
+    <option value="">{{ t['all_categories'] }}</option>
+
+    <option value="Food" {% if selected_category == "Food" %}selected{% endif %}>
+        {{ t['food'] }}
+    </option>
+
+    <option value="Transport" {% if selected_category == "Transport" %}selected{% endif %}>
+        {{ t['transport'] }}
+    </option>
+
+    <option value="Shopping" {% if selected_category == "Shopping" %}selected{% endif %}>
+        {{ t['shopping'] }}
+    </option>
+
+    <option value="Salary" {% if selected_category == "Salary" %}selected{% endif %}>
+        {{ t['salary'] }}
+    </option>
+
+    <option value="Other" {% if selected_category == "Other" %}selected{% endif %}>
+        {{ t['other'] }}
+    </option>
+</select>
+
+
+    <button type="submit">{{ t['apply_filters'] }}</button>
+
+</form>
+
+    {% for transaction in transactions %}
+
+        <div class="transaction">
+
+            <div>
+                <strong>{{ transaction.title }}</strong>
+                <p>{{ t[transaction.category|lower] }} · {{ transaction.display_date }}</p>
+            </div>
+
+            {% if transaction.transaction_type == "income" %}
+
+                <span class="income">
+                    +{{ currency_symbol }}{{ "%.2f"|format(transaction.amount) }}
+                </span>
+
+            {% else %}
+
+                <span class="expense">
+                    -{{ currency_symbol }}{{ "%.2f"|format(transaction.amount) }}
+                </span>
+
+            {% endif %}
+            <a href="/edit/{{ transaction.id }}" class="edit-button">{{ t['edit'] }}</a>
+            <form action="/delete/{{ transaction.id }}" method="POST">
+                <button type="submit" class="delete-button">{{ t['delete'] }}</button>
+            </form>
+        </div>
+
+    {% else %}
+
+        <p>{{ t['no_transactions_yet'] }}</p>
+
+    {% endfor %}
+
+</section>
+
+        </main>
+
+    </div>
+
+</body>
+
+</html>
