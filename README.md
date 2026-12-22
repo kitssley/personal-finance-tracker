@@ -47,7 +47,7 @@ FinTrack helps users manage their personal finances by tracking income and expen
 
 1. Clone the repository:
 
-   `git clone YOUR_REPOSITORY_URL`
+   https://github.com/kitssley/personal-finance-tracker.git
 
 2. Open the project folder.
 
