@@ -427,3 +427,253 @@ body.dark-theme .reset-filters {
 body.dark-theme .add-transaction a {
     color: #93C5FD;
 }
+
+/* Flash Messages */
+
+.flash-messages {
+    margin: 20px 0;
+}
+
+.flash-message {
+    padding: 14px 18px;
+    margin-bottom: 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.flash-message.error {
+    background-color: #fee2e2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+}
+
+.flash-message.success {
+    background-color: #dcfce7;
+    color: #15803d;
+    border: 1px solid #bbf7d0;
+}
+
+.dark-theme .flash-message.error {
+    background-color: #451a1a;
+    color: #fca5a5;
+    border-color: #7f1d1d;
+}
+
+.dark-theme .flash-message.success {
+    background-color: #143522;
+    color: #86efac;
+    border-color: #166534;
+}
+
+
+/* =========================================
+   RESPONSIVE DESIGN
+   ========================================= */
+
+/* Tablets and smaller laptops */
+@media (max-width: 1024px) {
+
+    .main-content {
+        padding: 25px;
+    }
+
+    .sidebar {
+        width: 210px;
+        padding: 25px 15px;
+    }
+
+    .summary-cards {
+        gap: 15px;
+    }
+
+    .card {
+        padding: 20px;
+    }
+
+    .card h2 {
+        font-size: 22px;
+    }
+
+    .add-transaction form {
+        gap: 12px;
+    }
+}
+
+
+/* Tablets */
+@media (max-width: 768px) {
+
+    .dashboard,
+    .container {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+        padding: 18px 20px;
+    }
+
+    .logo {
+        font-size: 24px;
+        margin-bottom: 18px;
+    }
+
+    .sidebar nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .sidebar nav a {
+        padding: 10px 12px;
+        font-size: 14px;
+    }
+
+    .main-content {
+        padding: 22px;
+    }
+
+    .summary-cards {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 15px;
+    }
+
+    .add-transaction form {
+        grid-template-columns: 1fr;
+    }
+
+    .settings-card {
+        max-width: 100%;
+        padding: 25px;
+    }
+
+    .transactions,
+    .transactions-page,
+    .add-transaction {
+        padding: 22px;
+    }
+}
+
+
+/* Mobile phones */
+@media (max-width: 480px) {
+
+    .main-content {
+        padding: 15px;
+    }
+
+    .sidebar {
+        padding: 15px;
+    }
+
+    .logo {
+        font-size: 22px;
+        margin-bottom: 15px;
+    }
+
+    .sidebar nav {
+        gap: 6px;
+    }
+
+    .sidebar nav a {
+        padding: 9px 10px;
+        font-size: 12px;
+    }
+
+    header {
+        margin-bottom: 22px;
+    }
+
+    header h1 {
+        font-size: 24px;
+    }
+
+    header p {
+        font-size: 14px;
+    }
+
+    .summary-cards {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .card {
+        padding: 20px;
+    }
+
+    .card h2 {
+        font-size: 23px;
+    }
+
+    .transactions,
+    .transactions-page,
+    .add-transaction,
+    .statistics-section,
+    .settings-card {
+        padding: 18px;
+        border-radius: 12px;
+    }
+
+    .transactions h2,
+    .transactions-page h2,
+    .add-transaction h2,
+    .statistics-section h2,
+    .settings-card h2 {
+        font-size: 19px;
+        margin-bottom: 18px;
+    }
+
+    .transaction,
+    .transaction-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .transaction-actions {
+        width: 100%;
+    }
+
+    .transaction-filters {
+        flex-direction: column;
+    }
+
+    .transaction-filters input,
+    .transaction-filters select,
+    .transaction-filters button {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .setting-option select {
+        width: 100%;
+    }
+
+    .save-settings,
+    .reset-settings {
+        width: 100%;
+    }
+
+    .statistics-section canvas {
+        max-width: 100%;
+    }
+
+    .flash-message {
+        font-size: 13px;
+        padding: 12px;
+    }
+}
+
+
+/* Prevent horizontal overflow */
+img,
+canvas {
+    max-width: 100%;
+}
+
+input,
+select,
+button {
+    max-width: 100%;
+}

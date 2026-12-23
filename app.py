@@ -1,10 +1,18 @@
-from flask import Flask, render_template, request, redirect, url_for
+import os
+import math
+from flask import Flask, render_template, request, redirect, url_for, flash
 import sqlite3
 from pathlib import Path
+from datetime import datetime
 
 app = Flask(__name__)
+app.config["SECRET_KEY"] = os.environ.get(
+    "SECRET_KEY",
+    "dev-only-change-this-key"
+)
 
-DATABASE = Path("database/finance.db")
+BASE_DIR = Path(__file__).resolve().parent
+DATABASE = BASE_DIR / "database" / "finance.db"
 
 # Translations
 TRANSLATIONS = {
@@ -68,6 +76,19 @@ TRANSLATIONS = {
         "shopping": "Shopping",
         "salary": "Salary",
         "other": "Other",
+        "transaction_added": "Transaction added successfully!",
+        "invalid_amount": "Please enter a valid amount.",
+        "positive_amount": "Amount must be greater than zero.",
+        "invalid_title": "Please enter a transaction title.",
+        "invalid_category": "Please select a valid category.",
+        "invalid_type": "Please select a valid transaction type.",
+        "invalid_date": "Please select a date.",
+        "transaction_updated": "Transaction updated successfully!",
+        "transaction_not_found": "Transaction not found.",
+        "transaction_deleted": "Transaction deleted successfully!",
+        "settings_saved": "Settings saved successfully!",
+        "settings_reset": "Settings have been reset to defaults!",
+        "future_date": "Future dates are not allowed.",
     },
 
     "Deutsch": {
@@ -130,6 +151,19 @@ TRANSLATIONS = {
         "shopping": "Einkaufen",
         "salary": "Gehalt",
         "other": "Sonstiges",
+        "transaction_added": "Transaktion erfolgreich hinzugefügt!",
+        "invalid_amount": "Bitte gib einen gültigen Betrag ein.",
+        "positive_amount": "Der Betrag muss größer als null sein.",
+        "invalid_title": "Bitte gib einen Transaktionstitel ein.",
+        "invalid_category": "Bitte wähle eine gültige Kategorie.",
+        "invalid_type": "Bitte wähle einen gültigen Transaktionstyp.",
+        "invalid_date": "Bitte wähle ein Datum aus.",
+        "transaction_updated": "Transaktion erfolgreich aktualisiert!",
+        "transaction_not_found": "Transaktion nicht gefunden.",
+        "transaction_deleted": "Transaktion erfolgreich gelöscht!",
+        "settings_saved": "Einstellungen erfolgreich gespeichert!",
+        "settings_reset": "Einstellungen wurden zurückgesetzt!",
+        "future_date": "Zukünftige Daten sind nicht erlaubt.",
     },
 
     "Українська": {
@@ -192,6 +226,19 @@ TRANSLATIONS = {
         "shopping": "Покупки",
         "salary": "Зарплата",
         "other": "Інше",
+        "transaction_added": "Транзакцію успішно додано!",
+        "invalid_amount": "Введи правильну суму.",
+        "positive_amount": "Сума має бути більшою за нуль.",
+        "invalid_title": "Введи назву транзакції.",
+        "invalid_category": "Обери правильну категорію.",
+        "invalid_type": "Обери правильний тип транзакції.",
+        "invalid_date": "Обери дату.",
+        "transaction_updated": "Транзакцію успішно оновлено!",
+        "transaction_not_found": "Транзакцію не знайдено.",
+        "transaction_deleted": "Транзакцію успішно видалено!",
+        "settings_saved": "Налаштування успішно збережено!",
+        "settings_reset": "Налаштування скинуто до початкових!",
+        "future_date": "Не можна вибирати майбутні дати.",
     }
 }
 
@@ -231,10 +278,9 @@ def inject_user_settings():
         ),
         "t": TRANSLATIONS.get(
             language, TRANSLATIONS["English"]
-        )
+        ),
+        "today": datetime.now().strftime("%Y-%m-%d")
     }
-
-    return dict(user_settings=user_settings)
 
 
 # Create database and table
@@ -407,15 +453,71 @@ def transactions_page():
         selected_category=selected_category
     )
 
+
 # Add transaction
 @app.route("/add", methods=["POST"])
 def add_transaction():
 
-    title = request.form["title"]
-    amount = float(request.form["amount"])
-    category = request.form["category"]
-    transaction_type = request.form["transaction_type"]
-    date = request.form["date"]
+    settings_conn = get_db_connection()
+    settings = settings_conn.execute(
+        "SELECT language FROM settings WHERE id = 1"
+    ).fetchone()
+    settings_conn.close()
+
+    language = settings["language"] if settings else "English"
+    translations = TRANSLATIONS.get(
+        language, TRANSLATIONS["English"]
+    )
+
+    title = request.form.get("title", "").strip()
+    amount_input = request.form.get("amount", "").strip()
+    category = request.form.get("category", "")
+    transaction_type = request.form.get("transaction_type", "")
+    date = request.form.get("date", "")
+
+    # Validate transaction title
+    if not title:
+        flash(translations["invalid_title"], "error")
+        return redirect(url_for("index"))
+
+    # Validate amount
+    try:
+        amount = float(amount_input)
+    except ValueError:
+        flash(translations["invalid_amount"], "error")
+        return redirect(url_for("index"))
+
+    if not math.isfinite(amount) or amount <= 0:
+        flash(translations["positive_amount"], "error")
+        return redirect(url_for("index"))
+
+    # Validate category and transaction type
+    allowed_categories = [
+        "Food", "Transport", "Shopping", "Salary", "Other"
+    ]
+    allowed_types = ["income", "expense"]
+
+    if category not in allowed_categories:
+        flash(translations["invalid_category"], "error")
+        return redirect(url_for("index"))
+
+    if transaction_type not in allowed_types:
+        flash(translations["invalid_type"], "error")
+        return redirect(url_for("index"))
+
+    # Validate date
+    try:
+        transaction_date = datetime.strptime(
+            date, "%Y-%m-%d"
+        ).date()
+    except ValueError:
+        flash(translations["invalid_date"], "error")
+        return redirect(url_for("index"))
+
+    # Prevent future transactions
+    if transaction_date > datetime.now().date():
+        flash(translations["future_date"], "error")
+        return redirect(url_for("index"))
 
     conn = get_db_connection()
 
@@ -426,7 +528,6 @@ def add_transaction():
         ).fetchall()
     ]
 
-    # Prepare the database query
     insert_columns = [
         "title",
         "amount",
@@ -441,7 +542,6 @@ def add_transaction():
         transaction_type
     ]
 
-    # Support the existing date columns
     if "transaction_date" in columns:
         insert_columns.append("transaction_date")
         values.append(date)
@@ -459,9 +559,10 @@ def add_transaction():
     """
 
     conn.execute(query, values)
-
     conn.commit()
     conn.close()
+
+    flash(translations["transaction_added"], "success")
 
     return redirect(url_for("index"))
 
@@ -470,23 +571,98 @@ def add_transaction():
 def delete_transaction(transaction_id):
 
     conn = get_db_connection()
-    conn.execute("DELETE FROM transactions WHERE id = ?", (transaction_id,))
+
+    user_settings = conn.execute("""
+        SELECT language
+        FROM settings
+        WHERE id = 1
+    """).fetchone()
+
+    language = user_settings["language"] if user_settings else "English"
+    translations = TRANSLATIONS.get(language, TRANSLATIONS["English"])
+
+    transaction = conn.execute("""
+        SELECT id
+        FROM transactions
+        WHERE id = ?
+    """, (transaction_id,)).fetchone()
+
+    if transaction is None:
+        conn.close()
+        flash(translations["transaction_not_found"], "error")
+        return redirect(url_for("index"))
+
+    conn.execute(
+        "DELETE FROM transactions WHERE id = ?",
+        (transaction_id,)
+    )
 
     conn.commit()
     conn.close()
 
+    flash(translations["transaction_deleted"], "success")
+
     return redirect(url_for("index"))
 # Edit transaction
+
 @app.route("/edit/<int:transaction_id>", methods=["GET", "POST"])
 def edit_transaction(transaction_id):
+
     conn = get_db_connection()
 
+    user_settings = conn.execute("""
+        SELECT language
+        FROM settings
+        WHERE id = 1
+    """).fetchone()
+
+    language = user_settings["language"] if user_settings else "English"
+    translations = TRANSLATIONS.get(language, TRANSLATIONS["English"])
+
     if request.method == "POST":
-        title = request.form["title"]
-        amount = float(request.form["amount"])
-        category = request.form["category"]
-        transaction_type = request.form["transaction_type"]
-        date = request.form["date"]
+
+        title = request.form.get("title", "").strip()
+        amount_input = request.form.get("amount", "").strip()
+        category = request.form.get("category", "")
+        transaction_type = request.form.get("transaction_type", "")
+        date = request.form.get("date", "")
+
+        if not title:
+            conn.close()
+            flash(translations["invalid_title"], "error")
+            return redirect(url_for("edit_transaction", transaction_id=transaction_id))
+
+        try:
+            amount = float(amount_input)
+        except ValueError:
+            conn.close()
+            flash(translations["invalid_amount"], "error")
+            return redirect(url_for("edit_transaction", transaction_id=transaction_id))
+
+        if not math.isfinite(amount) or amount <= 0:
+            conn.close()
+            flash(translations["positive_amount"], "error")
+            return redirect(url_for("edit_transaction", transaction_id=transaction_id))
+
+        allowed_categories = ["Food", "Transport", "Shopping", "Salary", "Other"]
+        allowed_types = ["income", "expense"]
+
+        if category not in allowed_categories:
+            conn.close()
+            flash(translations["invalid_category"], "error")
+            return redirect(url_for("edit_transaction", transaction_id=transaction_id))
+
+        if transaction_type not in allowed_types:
+            conn.close()
+            flash(translations["invalid_type"], "error")
+            return redirect(url_for("edit_transaction", transaction_id=transaction_id))
+
+        try:
+            datetime.strptime(date, "%Y-%m-%d")
+        except ValueError:
+            conn.close()
+            flash(translations["invalid_date"], "error")
+            return redirect(url_for("edit_transaction", transaction_id=transaction_id))
 
         columns = [
             row["name"]
@@ -502,12 +678,7 @@ def edit_transaction(transaction_id):
             "transaction_type = ?"
         ]
 
-        values = [
-            title,
-            amount,
-            category,
-            transaction_type
-        ]
+        values = [title, amount, category, transaction_type]
 
         if "transaction_date" in columns:
             update_columns.append("transaction_date = ?")
@@ -518,29 +689,31 @@ def edit_transaction(transaction_id):
             values.append(date)
 
         values.append(transaction_id)
+
         query = f"""
             UPDATE transactions
             SET {", ".join(update_columns)}
             WHERE id = ?
         """
-        conn.execute(query, values)
 
+        conn.execute(query, values)
         conn.commit()
         conn.close()
 
+        flash(translations["transaction_updated"], "success")
         return redirect(url_for("index"))
 
     transaction = conn.execute("""
-    SELECT
-        id,
-        title,
-        amount,
-        category,
-        transaction_type,
-        transaction_date AS display_date
-    FROM transactions
-    WHERE id = ?
-""", (transaction_id,)).fetchone()
+        SELECT
+            id,
+            title,
+            amount,
+            category,
+            transaction_type,
+            transaction_date AS display_date
+        FROM transactions
+        WHERE id = ?
+    """, (transaction_id,)).fetchone()
 
     conn.close()
 
@@ -548,7 +721,6 @@ def edit_transaction(transaction_id):
         return "Transaction not found", 404
 
     return render_template("edit.html", transaction=transaction)
-
     # Statistics
 @app.route("/statistics")
 def statistics():
@@ -603,6 +775,7 @@ def statistics():
         category_data=category_data,
         monthly_data=monthly_data
     )
+
 # Settings
 @app.route("/settings", methods=["GET", "POST"])
 def settings():
@@ -636,6 +809,12 @@ def settings():
 
         conn.commit()
 
+        translations = TRANSLATIONS.get(
+            language, TRANSLATIONS["English"]
+        )
+
+        flash(translations["settings_saved"], "success")
+
     user_settings = conn.execute("""
         SELECT currency, theme, language
         FROM settings
@@ -655,6 +834,21 @@ def reset_settings():
 
     conn = get_db_connection()
 
+    current_settings = conn.execute("""
+        SELECT language
+        FROM settings
+        WHERE id = 1
+    """).fetchone()
+
+    language = (
+        current_settings["language"]
+        if current_settings else "English"
+    )
+
+    translations = TRANSLATIONS.get(
+        language, TRANSLATIONS["English"]
+    )
+
     conn.execute("""
         UPDATE settings
         SET currency = 'EUR',
@@ -665,6 +859,8 @@ def reset_settings():
 
     conn.commit()
     conn.close()
+
+    flash(translations["settings_reset"], "success")
 
     return redirect(url_for("settings"))
 
